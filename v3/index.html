@@ -85,6 +85,9 @@ textarea{width:100%;min-height:120px;resize:vertical;border-radius:10px;border:2
 footer{text-align:center;font-size:11px;color:rgba(255,255,255,.65);margin-top:28px;line-height:1.9}
 footer a{color:var(--gold)}
 [hidden]{display:none!important}
+.ema .hn{border:1px solid rgba(110,15,59,.55);background:rgba(255,255,255,.6);color:var(--wine-d);border-radius:999px;font:900 2.7cqw var(--sans);padding:.7cqw 2.4cqw;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wrap{padding-bottom:40px}
+
 #snow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .wrap{position:relative;z-index:1}
 .fx{position:absolute;top:-40px;font-family:'Times New Roman',serif;font-weight:700;color:#FFE7A8;
@@ -117,12 +120,12 @@ h1{margin-top:4px}
   <!-- 一覧 -->
   <section id="vList">
     <h1>みんなの探したX</h1>
-    <div class="sub" id="sub">読み込み中…</div>
+    <div class="sub" id="sub">気になるXに♡を。<br>「このお題で奉納」から、あなたのXも奉納できます。</div>
     <div class="views"><button class="view on" data-v="new">新しい順</button><button class="view" data-v="like">♥ いいね順</button></div>
     <div class="tabs" id="tabs"></div>
     <div class="list" id="list"><div class="empty">読み込み中…</div></div>
     <button class="more" id="more" hidden>もっと見る</button>
-    <div class="note">♡は1つの投稿に1回押せます。いいね数と新しい奉納は、1分ほどで反映されます。</div>
+    <div class="note">♡は1つの投稿に1回押せます。新しい奉納といいねは、1分ほどで反映されます。</div>
   </section>
 
   <!-- お題を選ぶ -->
@@ -143,7 +146,7 @@ h1{margin-top:4px}
     <button class="btn p" id="send">奉納する</button>
     <div class="err" id="err"></div>
     <div class="note">お名前など、個人が特定できる内容は書かないでください。<br>不適切な内容は表示されないことがあります。</div>
-    <button class="btn g" data-go="pick">ほかのお題を選ぶ</button>
+    <button class="btn g" id="backList" data-go="list" hidden>みんなの探したXに戻る</button>
   </section>
 
   <!-- 奉納完了 -->
@@ -154,7 +157,6 @@ h1{margin-top:4px}
       <div class="list" id="mineCard" style="margin-top:16px;text-align:left"></div>
       <a class="btn p" id="toList" href="#">みんなの探したXを見る</a>
       <a class="btn x" id="share" target="_blank" rel="noopener">X神社をXでシェアする</a>
-      <button class="btn g" data-go="pick">ほかのお題にも奉納する</button>
     </div>
   </section>
 
@@ -164,7 +166,7 @@ h1{margin-top:4px}
     <a href="https://www.rkkcs.co.jp/" target="_blank" rel="noopener">株式会社RKKCS</a>
   </footer>
 </div>
-<button class="fab" id="fab">あなたもXを奉納する</button>
+
 
 <script>
 const DATA_URL = 'data.json';
@@ -196,19 +198,16 @@ function sendForm(url, fields) {
 /* ---- 画面切り替え ---- */
 function show(v) {
   ['vList', 'vPick', 'vPost', 'vDone'].forEach(id => $(id).hidden = (id !== v));
-  $('fab').hidden = (v !== 'vList');
   document.body.classList.toggle('compact', v !== 'vList');
   window.scrollTo(0, 0);
   requestAnimationFrame(() => fitEma());
 }
-function go(where, no) {
-  if (where === 'post' && no) { history.replaceState(null, '', '?no=' + no); openPost(no); }
-  else if (where === 'pick') { history.replaceState(null, '', '?pick'); buildPick(); show('vPick'); }
+function go(where, no, fromList) {
+  if (where === 'post' && no) { history.replaceState(null, '', '?no=' + no); openPost(no, fromList); }
   else { history.replaceState(null, '', SITE); show('vList'); render(); }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); go(b.dataset.go); } });
-$('home').onclick = () => go('list');
-$('fab').onclick = () => go('pick');
+$('home').onclick = () => { if (!$('vPost').hidden && $('backList').hidden) return; go('list'); };
 $('toList').onclick = e => { e.preventDefault(); go('list'); };
 
 /* ---- 一覧 ---- */
@@ -237,8 +236,7 @@ function lenCls(t) { const n = String(t || '').length; return n > 36 ? ' l2' : n
 function render() {
   const all = allItems();
   $('tabs').innerHTML = XS.map(x => {
-    const n = x === 'すべて' ? all.length : all.filter(i => i.x === x).length;
-    return '<button class="tab' + (x === cur ? ' on' : '') + '" data-x="' + x + '">' + (x === 'すごろく' ? 'すごろくのマス' : x) + '（' + n + '）</button>';
+    return '<button class="tab' + (x === cur ? ' on' : '') + '" data-x="' + x + '">' + (x === 'すごろく' ? 'すごろくのマス' : x) + '</button>';
   }).join('');
   let list = cur === 'すべて' ? all : all.filter(i => i.x === cur);
   if (sort === 'like') list = list.filter(i => !i.mine && likeCount(i) > 0).sort((a, b) => likeCount(b) - likeCount(a) || b.ts - a.ts);
@@ -256,7 +254,7 @@ function render() {
       + (it.mine ? '<span class="mine">反映待ち</span>' : '')
       + '<div class="q">' + esc(it.odai) + '</div></div>'
       + '<div class="a' + lenCls(it.text) + '">' + esc(it.text) + '</div>'
-      + '<div class="ft"><span class="t">' + fmt(it.ts) + '</span>'
+      + '<div class="ft">' + (it.mine ? '<span class="t">' + fmt(it.ts) + '</span>' : '<button class="hn" data-no="' + esc(it.no) + '">このお題で奉納</button>')
       + (it.mine ? '' : '<button class="lk' + (on ? ' on' : '') + '" data-id="' + esc(it.id) + '"><span class="h">' + (on ? '♥' : '♡') + '</span><span>' + lk + '</span></button>')
       + '</div></div></div>';
   }).join('');
@@ -270,6 +268,7 @@ document.querySelectorAll('.view').forEach(b => b.onclick = () => {
 });
 $('more').onclick = () => { shown += PAGE; render(); };
 $('list').addEventListener('click', e => {
+  const h = e.target.closest('.hn'); if (h) { go('post', h.dataset.no, true); return; }
   const b = e.target.closest('.lk'); if (!b || b.disabled || !D.conf) return;
   const id = b.dataset.id, it = D.items.find(i => i.id === id); if (!it) return;
   const now = likeCount(it), on = LIKED[id] && LIKED[id].v;
@@ -291,9 +290,10 @@ function buildPick() {
 }
 $('pick').addEventListener('click', e => { const b = e.target.closest('button[data-no]'); if (b) go('post', b.dataset.no); });
 
-function openPost(no) {
+function openPost(no, fromList) {
   const m = D.master.find(x => x.no === String(Number(no)));
-  if (!m) { go('pick'); return; }
+  if (!m) { go('list'); return; }
+  $('backList').hidden = !fromList;   // QRから来た人は、ほかのお題・一覧へは移動できない
   postNo = m.no;
   const sg = m.x === 'すごろく';
   $('kuji').innerHTML = '<div class="no">' + (sg ? 'X探しすごろく　ゴール' : '第' + kan[Number(m.no)] + '番　Xみくじ') + '</div>'
@@ -334,14 +334,12 @@ async function load(first) {
     Object.keys(LIKED).forEach(id => { const it = D.items.find(i => i.id === id); const s = LIKED[id];
       if (!it) return; if (s.v && it.likes > s.b) s.b = it.likes - 1; if (!s.v && it.likes < s.b) delete LIKED[id]; });
     store.set('xj3_liked', LIKED);
-    $('sub').innerHTML = 'これまでに <b>' + D.items.length + '</b> 件のXが奉納されました' + (d.updated ? '<br>（' + fmt(d.updated) + ' 更新）' : '');
   } catch (e) {
     if (first) $('list').innerHTML = '<div class="empty">読み込めませんでした。<br>しばらくしてから、もう一度開いてください。</div>';
   }
   if (first) {
     const q = new URLSearchParams(location.search);
     if (q.get('no')) openPost(q.get('no'));
-    else if (q.has('pick')) go('pick');
     else { show('vList'); render(); }
   } else if (!$('vList').hidden) render();
 }
