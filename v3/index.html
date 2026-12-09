@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{--wine:#A3195B;--wine-d:#6E0F3B;--gold:#E7C77A;--wood:#E9D3A8;--ink:#2A1A12;
+:root{--wine:#C8372D;--wine-d:#8E1E12;--shu:#D9452B;--washi:#FBF6EE;--gold:#E7C77A;--wood:#E9D3A8;--ink:#2A1A12;
   --brush:'Yuji Syuku','Hiragino Mincho ProN','Yu Mincho',serif;--sans:'Zen Kaku Gothic New','Hiragino Sans','Yu Gothic',sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
-html{background:#7a0e12}
+html{background:#a52a18}
 html,body{color:#fff;font-family:var(--sans);-webkit-text-size-adjust:100%}
 body{min-height:100vh;background:transparent}
 body:before{content:"";position:fixed;inset:8px;border:1.5px solid rgba(231,199,122,.75);pointer-events:none;z-index:50}
@@ -85,21 +85,46 @@ textarea{width:100%;min-height:120px;resize:vertical;border-radius:10px;border:2
 footer{text-align:center;font-size:11px;color:rgba(255,255,255,.65);margin-top:28px;line-height:1.9}
 footer a{color:var(--gold)}
 [hidden]{display:none!important}
+/* 雲がゆっくり漂う（左右に少しだけ） */
+@keyframes drift{from{translate:-10px 0}to{translate:12px 0}}
+#clouds img,header .hc{animation:drift 14s ease-in-out infinite alternate}
+#clouds .c2{animation-duration:17s;animation-delay:-5s}#clouds .c3{animation-duration:19s;animation-delay:-9s}#clouds .c4{animation-duration:15s;animation-delay:-3s}
+header .hc.r{animation-duration:16s;animation-delay:-7s}
+@media (prefers-reduced-motion:reduce){#clouds img,header .hc{animation:none}}
+
+/* ---- 正月：紅白・金の雲・しめ縄・青海波 ---- */
+#clouds{position:fixed;inset:0;z-index:0;pointer-events:none}
+#clouds img{position:absolute;width:min(56vw,330px);opacity:.9;filter:drop-shadow(0 3px 6px rgba(60,5,0,.35))}
+#clouds .c1{left:-24vw;top:40vh}#clouds .c2{right:-26vw;top:58vh;transform:scaleX(-1)}
+#clouds .c3{left:-14vw;bottom:-1vh;width:min(44vw,260px)}#clouds .c4{right:-22vw;bottom:16vh;transform:scaleX(-1)}
+header .hc{position:absolute;bottom:5%;width:52%;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(60,5,0,.4))}
+header .hc.l{left:-10%}header .hc.r{right:-8%;width:40%;transform:scaleX(-1)}
+body.compact header .hc{display:none}
+.shime{margin:-6px -22px 0;line-height:0}
+.shime img{width:100%;height:auto;display:block}
+h1{color:var(--wine);background:linear-gradient(180deg,#FFFCF5,#F3EADB);border-top:2px solid var(--gold);border-bottom:2px solid var(--gold);
+  margin:0 -22px 10px;padding:9px 0 7px;text-shadow:none;box-shadow:0 4px 10px rgba(80,10,0,.25)}
+.shime + h1{margin-top:-4px}
+.view.on,.tab.on{background:var(--washi);color:var(--wine);border-color:var(--washi)}
+.view{background:rgba(90,12,4,.4)}
+.tab{background:rgba(90,12,4,.3)}
+
 .ema .hn{border:1px solid rgba(110,15,59,.55);background:rgba(255,255,255,.6);color:var(--wine-d);border-radius:999px;font:900 2.7cqw var(--sans);padding:.7cqw 2.4cqw;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wrap{padding-bottom:40px}
 
 #snow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .wrap{position:relative;z-index:1}
 .fx{position:absolute;top:-40px;font-family:'Times New Roman',serif;font-weight:700;color:#FFE7A8;
-  text-shadow:0 0 6px rgba(255,214,120,.9),0 0 14px rgba(255,190,80,.6);will-change:transform,opacity;
+  text-shadow:0 0 3px rgba(255,214,120,.7),0 1px 1px rgba(120,60,0,.4);will-change:transform,opacity;
   animation:fxfall linear infinite}
 .fx i{display:block;font-style:normal;animation:fxsway ease-in-out infinite alternate}
 @keyframes fxfall{0%{transform:translateY(-40px);opacity:0}10%{opacity:var(--o)}85%{opacity:var(--o)}100%{transform:translateY(calc(100vh + 60px));opacity:0}}
 @keyframes fxsway{from{transform:translateX(-14px) rotate(-18deg)}to{transform:translateX(14px) rotate(18deg)}}
 @media (prefers-reduced-motion:reduce){#snow{display:none}}
 
-#bgl{position:fixed;inset:0;z-index:-1;background:#7a0e12 url(bg.jpg) center/cover no-repeat}
-#bgl:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(185,28,32,.5) 0%,rgba(165,20,24,.76) 45%,rgba(110,10,14,.9) 100%)}
+#bgl{position:fixed;inset:0;z-index:-1;background:#a52a18 url(bg.jpg) center/cover no-repeat}
+#bgl:before{content:"";position:absolute;inset:0;z-index:1;background:url(seigaiha.png) 0 0/80px 40px repeat;opacity:.07}
+#bgl:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(222,74,42,.52) 0%,rgba(200,52,30,.78) 45%,rgba(150,30,16,.9) 100%)}
 header{padding:16px 0 0;margin:0 -22px;text-align:center;cursor:pointer;position:relative}
 .hero{display:block;width:100%;height:auto;max-height:72vh;object-fit:cover;object-position:50% 0;-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent 100%);mask-image:linear-gradient(180deg,#000 72%,transparent 100%)}
 body.compact .hero{height:170px;object-fit:cover;object-position:50% 0}
@@ -113,12 +138,14 @@ h1{margin-top:4px}
 </head>
 <body>
 <div id="bgl" aria-hidden="true"></div>
+<div id="clouds" aria-hidden="true"><img class="c1" src="cloud2.webp" alt=""><img class="c2" src="cloud1.webp" alt=""><img class="c3" src="cloud3.webp" alt=""><img class="c4" src="cloud2.webp" alt=""></div>
 <div id="snow" aria-hidden="true"></div>
 <div class="wrap">
-  <header id="home"><img class="hero" src="hero.jpg" width="900" height="1004" alt="RKKCS X神社　落としたX、ここで探そう。"></header>
+  <header id="home"><img class="hero" src="hero.jpg" width="900" height="1004" alt="RKKCS X神社　落としたX、ここで探そう。"><img class="hc l" src="cloud1.webp" alt=""><img class="hc r" src="cloud3.webp" alt=""></header>
 
   <!-- 一覧 -->
   <section id="vList">
+    <div class="shime"><img src="shime_phone.webp" width="1400" height="394" alt=""></div>
     <h1>みんなの探したX</h1>
     <div class="sub" id="sub">気になるXに♡を。<br>「このお題で奉納」から、あなたのXも奉納できます。</div>
     <div class="views"><button class="view on" data-v="new">新しい順</button><button class="view" data-v="like">♥ いいね順</button></div>
