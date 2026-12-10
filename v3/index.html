@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://docs.google.com; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <title>RKKCS X神社 〜落としたX、ここで探そう。〜</title>
 <meta name="description" content="デッカイギ2027 RKKCSブース「RKKCS X神社」。Xみくじのお題に答えて、あなたのXを奉納しよう。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -56,6 +58,8 @@ h1{font-family:var(--brush);font-weight:400;font-size:23px;color:var(--gold);tex
 .lk.on{background:var(--wine);color:#fff;border-color:var(--wine)}
 .lk.pop .h{transform:scale(1.35)}
 .lk:disabled{opacity:.6}
+#toast{white-space:pre-line;width:max-content;position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);max-width:88vw;background:rgba(60,10,20,.92);color:#fff;font:700 14px/1.6 var(--sans);padding:10px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:50;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
 .empty{text-align:center;color:#fdeedf;font-size:14px;padding:40px 0;line-height:1.7}
 .more{display:block;margin:18px auto 0;border:1px solid rgba(231,199,122,.6);background:transparent;color:var(--gold);border-radius:999px;padding:10px 28px;font:700 14px var(--sans);cursor:pointer}
 .note{font-size:11.5px;line-height:1.7;color:#f2cdb8;margin-top:10px;text-align:center}
@@ -167,7 +171,7 @@ h1{margin-top:4px}
     <div class="list" id="list"><div class="empty">読み込み中…</div></div>
     <button class="more" id="more" hidden>もっと見る</button>
     <div class="promoBot"></div>
-    <div class="note">♡は1つの投稿に1回押せます。押し間違えたら、もう一度押すと取り消せます。<br>新しい奉納といいねは、1分ほどで反映されます。</div>
+    <div class="note">♡は1つの投稿に1回、1分間に5件まで押せます。押し間違えたら、もう一度押すと取り消せます。<br>新しい奉納といいねは、1〜2分ほどで反映されます。</div>
   </section>
 
   <!-- あなたの奉納 -->
@@ -176,7 +180,7 @@ h1{margin-top:4px}
     <h1>あなたの奉納</h1>
     <div class="sub" id="mineSub">このスマホで奉納したXと、ついた♡の数です</div>
     <div class="list" id="mineList"></div>
-    <div class="note">この端末のブラウザに記録しています。別のスマホやブラウザで奉納したXは表示されません。<br>新しい奉納と♡は、1分ほどで反映されます。</div>
+    <div class="note">この端末のブラウザに記録しています。別のスマホやブラウザで奉納したXは表示されません。<br>新しい奉納と♡は、1〜2分ほどで反映されます。</div>
     <button class="btn g" data-go="back">みんなの探したXに戻る</button>
   </section>
 
@@ -192,12 +196,12 @@ h1{margin-top:4px}
   <section id="vPost" hidden>
     <h1>あなたのXを奉納</h1>
     <div class="kuji" id="kuji"></div>
-    <label class="lb" for="txt">あなたの探したX（<span id="max">60</span>字以内）</label>
+    <label class="lb" for="txt">あなたの探したX（5〜<span id="max">60</span>字）</label>
     <textarea id="txt" maxlength="200" placeholder=""></textarea>
     <div class="cnt" id="cnt">0 / 60</div>
     <button class="btn p" id="send">奉納する</button>
     <div class="err" id="err"></div>
-    <div class="note">お名前など、個人が特定できる内容は書かないでください。<br>不適切な内容は表示されないことがあります。</div>
+    <div class="note">お名前・メールアドレス・電話番号など、個人が特定できる内容は書かないでください。<br>不適切な内容は表示されないことがあります。</div>
     <button class="btn g" id="backList" data-go="back" hidden>みんなの探したXに戻る</button>
   </section>
 
@@ -237,11 +241,20 @@ const store = {
 };
 // いいねの状態：id -> { v:押している(1)/いない(0), s:最後に送った状態, r:サーバーに反映済みの状態, b:送ったときのサーバーの数 }
 let LIKED = store.get('xj3_like2', {});
+// この端末の目印（ランダムな文字列。個人を特定する情報ではありません）。同じ端末からの♡の二重カウントを防ぐ
+let DEV = store.get('xj3_dev', '');
+if (!/^[a-z0-9]{20}$/.test(DEV)) { const a = new Uint8Array(10); crypto.getRandomValues(a); DEV = Array.from(a, b => b.toString(36).padStart(2, '0').slice(-2)).join(''); store.set('xj3_dev', DEV); }
 // この端末で奉納したX（消さずに残す。最大100件）：[{no,text,ts}]
 let MYPOSTS = store.get('xj3_myposts', null);
 if (!MYPOSTS) { MYPOSTS = store.get('xj3_mine', []); store.set('xj3_myposts', MYPOSTS); }
 
 const $ = id => document.getElementById(id);
+function toast(msg) {
+  let t = $('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('show'), 3200);
+}
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = ts => { const d = new Date(Number(ts) || ts); return isNaN(d) ? '' : (d.getMonth()+1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0'+d.getMinutes()).slice(-2); };
 const kan = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一'];
@@ -304,9 +317,21 @@ function likeCount(it) {
 }
 function isLiked(id) { return !!(LIKED[id] && LIKED[id].v); }
 const likeTimers = {};
+// ♡は1分間に5件まで（共感できるものを選んで押してもらうため。同じ上限をApps Script側でもかけています）
+const LIKE_PER_MIN = 5;
+let LIKELOG = store.get('xj3_likelog', []);
 function toggleLike(id) {
   const it = D.items.find(i => i.id === id); if (!it) return;
   const s = LIKED[id] || (LIKED[id] = { v: 0, s: 0, r: 0, b: it.likes || 0 });
+  const now = Date.now();
+  LIKELOG = LIKELOG.filter(x => now - x.t < 60e3);
+  if (!s.v && !s.s) {                      // 新しく♡を押す
+    if (LIKELOG.length >= LIKE_PER_MIN) return false;
+    LIKELOG.push({ id: id, t: now });
+  } else if (s.v && !s.s) {                // まだ送っていない♡を取り消す → 1件分もどす
+    LIKELOG = LIKELOG.filter(x => x.id !== id);
+  }
+  store.set('xj3_likelog', LIKELOG);
   s.v = s.v ? 0 : 1;                       // 画面はすぐ切り替える
   store.set('xj3_like2', LIKED);
   clearTimeout(likeTimers[id]);           // 押し直しが続く間は送らない
@@ -318,7 +343,9 @@ function flushLike(id) {
   if (s.v === s.s) return;                // 押して戻しただけなら何も送らない
   const it = D.items.find(i => i.id === id);
   const c = D.conf.like;
-  sendForm(c.url, { [c.id]: id, [c.delta]: s.v > s.s ? '1' : '-1' }).catch(() => {});
+  const f = { [c.id]: id, [c.delta]: s.v > s.s ? '1' : '-1' };
+  if (c.dev) f[c.dev] = DEV;
+  sendForm(c.url, f).catch(() => {});
   s.b = it ? (it.likes || 0) : s.b; s.s = s.v;
   store.set('xj3_like2', LIKED);
 }
@@ -419,7 +446,7 @@ $('list').addEventListener('click', e => {
   const h = e.target.closest('.hn'); if (h) { nav({ v: 'post', no: h.dataset.no, fl: true }, true); return; }
   const b = e.target.closest('.lk'); if (!b || !D.conf) return;
   const id = b.dataset.id;
-  toggleLike(id);
+  if (toggleLike(id) === false) { toast('♡は1分間に5件までです。\n共感できるXを選んで押してください。'); return; }
   // 押したボタンだけを書き換える（一覧を作り直さないので、連打しても表示がずれない）
   const it = D.items.find(i => i.id === id), on = isLiked(id);
   b.classList.toggle('on', on);
@@ -454,9 +481,23 @@ function openPost(no, fromList) {
 function count() { const n = $('txt').value.trim().length; $('cnt').textContent = n + ' / ' + MAX; $('cnt').classList.toggle('over', n > MAX); $('send').disabled = !n || n > MAX || !D.conf; }
 $('txt').addEventListener('input', count);
 let sending = false;
+/* ---- 連投対策（ページ側）。内容のチェックは受け取り側（社内のApps Script）だけで行います ----
+   ・NGワードや判定ルールを公開ページに置かないため（ルールを見て、すり抜け方を考えられないように）
+   ・内容に問題がある投稿も受け付けたうえで、社内で「非表示」として記録します */
+function checkText(t) {
+  if (MYPOSTS.some(m => m.text === t)) return '同じXはすでに奉納しています。';
+  const now = Date.now(), last = MYPOSTS[0];
+  if (last && now - last.ts < 30e3) return '続けて奉納するときは、30秒ほど時間をおいてください。';
+  if (MYPOSTS.filter(m => now - m.ts < 3600e3).length >= 10) return '1時間に奉納できるのは10件までです。また後でお願いします。';
+  return '';
+}
 $('send').onclick = async () => {
   const text = $('txt').value.replace(/\s+/g, ' ').trim();
   if (sending || !text || text.length > MAX || !D.conf) return;
+  if (D.closed) { $('err').textContent = 'ただいま受付を停止しています。'; return; }
+  const ng = checkText(text);
+  if (ng) { $('err').textContent = ng; return; }
+  $('err').textContent = '';
   sending = true; $('send').disabled = true; $('send').textContent = '奉納しています…';
   try {
     const c = D.conf.post;
@@ -475,9 +516,9 @@ $('share').href = 'https://x.com/intent/post?text=' + encodeURIComponent('デッ
 /* ---- データ読み込み ---- */
 async function load(first) {
   try {
-    const r = await fetch(DATA_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    const r = await fetch(DATA_URL + '?t=' + Math.floor(Date.now() / 20000), { cache: 'no-store' });   // 20秒ごとに同じURLにして、GitHub側のキャッシュを効かせる（アクセス集中対策）
     const d = await r.json();
-    D = { conf: d.conf || null, master: d.master || [], items: (d.items || []) };
+    D = { conf: d.conf || null, closed: !!d.closed, master: d.master || [], items: (d.items || []) };
     syncLiked();
   } catch (e) {
     if (first) $('list').innerHTML = '<div class="empty">読み込めませんでした。<br>しばらくしてから、もう一度開いてください。</div>';
@@ -493,7 +534,8 @@ async function load(first) {
   if (!$('vPost').hidden) count();
 }
 load(true);
-setInterval(() => load(false), 30000);
+setInterval(() => { if (document.visibilityState === 'visible') load(false); }, 60000);   // 画面を見ているときだけ、1分ごとに更新
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(false); });
 
 /* 光るXを静かに降らせる（数は控えめ・タップの邪魔をしない） */
 (function () {
